@@ -1,205 +1,325 @@
-import { TestResult } from '@/types/typing';
-import { Button } from '@/components/ui/button';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ComposedChart, Line, Scatter, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
+import React, { useMemo, useState } from "react";
+import { TestResult, WordTelemetry } from "@/types/typing";
+import {
+  ComposedChart,
+  Line,
+  Scatter,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
+} from "recharts";
+import { RotateCcw, ArrowRight } from "lucide-react";
 
 interface ResultsDisplayProps {
   result: TestResult;
-  onRestart: () => void;
+  onNextTest: () => void;
+  onRepeatTest: () => void;
+  nextButtonRef?: React.RefObject<HTMLButtonElement>;
 }
 
-const chartConfig = {
-  wpm: {
-    label: "Net WPM",
-    color: "hsl(var(--text-primary))",
-  },
-  rawWpm: {
-    label: "Raw WPM",
-    color: "hsl(var(--text-muted))",
-  },
-  hasError: {
-    label: "Errors",
-    color: "hsl(var(--error))",
-  }
-}
+export function ResultsDisplay({
+  result,
+  onNextTest,
+  onRepeatTest,
+  nextButtonRef,
+}: ResultsDisplayProps) {
+  const [hoveredWord, setHoveredWord] = useState<{ index: number; data: WordTelemetry } | null>(
+    null
+  );
 
-import { useMemo } from 'react';
-import { Card } from '@/components/ui/card';
-
-export function ResultsDisplay({ result, onRestart }: ResultsDisplayProps) {
   const chartData = useMemo(() => {
-    if (!result.wpmHistory) return [];
-    
-    // Create a copy of wpmHistory
-    const data = result.wpmHistory.map(item => ({ ...item, errorCount: 0, hasError: null as number | null }));
-    
-    // Add errors to the closest time bucket
-    if (result.errorHistory) {
-      result.errorHistory.forEach(error => {
-        const closestPoint = data.reduce((prev, curr) => 
-          Math.abs(curr.time - error.time) < Math.abs(prev.time - error.time) ? curr : prev
-        );
-        closestPoint.errorCount = (closestPoint.errorCount || 0) + 1;
-        closestPoint.hasError = closestPoint.wpm;
-      });
+    const history = result.wpmHistory || [];
+    if (history.length === 0) {
+      return [
+        {
+          time: 1,
+          wpm: result.wpm,
+          rawWpm: result.rawWpm,
+          burstWpm: result.wpm,
+          errors: result.incorrect,
+          errorDot: result.incorrect > 0 ? result.wpm : null,
+        },
+      ];
     }
-    return data;
-  }, [result.wpmHistory, result.errorHistory]);
+    return history.map((pt) => ({
+      ...pt,
+      errorDot: pt.errors > 0 ? pt.wpm : null,
+    }));
+  }, [result]);
 
-  const formatTooltipLabel = (value: any, payload: any[]) => {
-    const timeValue = payload && payload[0] ? payload[0].payload.time : Number(value);
-    return isNaN(timeValue) ? 'Time: 0s' : `Time: ${Math.round(timeValue)}s`;
-  };
+  const modeSummary = useMemo(() => {
+    const parts: string[] = [
+      `${result.settings.mode} ${result.settings.duration}`,
+      result.settings.wordbank === "english-1k" ? "en 1k" : "en 200",
+    ];
+    if (result.settings.punctuation) parts.push("punct");
+    if (result.settings.numbers) parts.push("num");
+    return parts.join(" · ");
+  }, [result.settings]);
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-12 animate-fade-in pt-8">
-      {/* Main WPM and Accuracy on left, Graph on right */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-12">
-        {/* Left side - WPM and Accuracy */}
-        <div className="flex flex-col justify-center h-full px-2 gap-8">
-          <div className="animate-scale-in" style={{ animationDelay: '0.1s' }}>
-            <div className="text-left">
-              <div className="text-sm font-medium text-text-secondary uppercase tracking-widest mb-1">
-                WPM
-              </div>
-              <div className="text-5xl font-bold tracking-tighter text-text-primary leading-none">
-                {result.wpm}
-              </div>
+    <section className="w-full max-w-5xl mx-auto animate-view-enter space-y-4 py-2">
+      {/* Top Row: Hero Telemetry + Trajectory Chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 border border-line bg-surface rounded-md overflow-hidden">
+        {/* Left Hero Column */}
+        <div className="lg:col-span-3 p-5 flex flex-row lg:flex-col justify-between lg:justify-center gap-5 border-b lg:border-b-0 lg:border-r border-line">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="text-[11px] font-display uppercase tracking-[0.14em] text-muted">
+                net speed
+              </span>
+              {result.isPersonalBest && (
+                <span className="px-1.5 py-0.5 text-[10px] font-mono border border-pass/50 text-pass bg-bg rounded-sm">
+                  new record
+                </span>
+              )}
             </div>
+            <div className="font-mono text-5xl sm:text-6xl font-medium tracking-tight text-accent tabular-nums leading-none">
+              {result.wpm}
+            </div>
+            <div className="text-xs font-mono text-faint mt-1">words per minute</div>
           </div>
 
-          <div className="animate-scale-in" style={{ animationDelay: '0.2s' }}>
-            <div className="text-left">
-              <div className="text-sm font-medium text-text-secondary uppercase tracking-widest mb-1">
-                Accuracy
-              </div>
-              <div className="text-5xl font-bold tracking-tighter text-text-primary leading-none mt-1">
-                {result.accuracy}%
-              </div>
+          <div className="lg:pt-4 lg:border-t lg:border-line">
+            <div className="text-[11px] font-display uppercase tracking-[0.14em] text-muted mb-1.5">
+              accuracy
+            </div>
+            <div className="font-mono text-4xl sm:text-5xl font-medium tracking-tight text-ink tabular-nums leading-none">
+              {result.accuracy}%
+            </div>
+            <div className="text-xs font-mono text-faint mt-1">
+              {result.correctKeystrokes}/{result.totalKeystrokes} keystrokes
             </div>
           </div>
         </div>
 
-        {/* Right side - Graph */}
-        <div className="lg:col-span-3 animate-fade-in px-2" style={{ animationDelay: '0.3s' }}>
-          {chartData && chartData.length > 1 ? (
-            <ChartContainer config={chartConfig} className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-                  <CartesianGrid 
-                    strokeDasharray="3 3" 
-                    stroke="hsl(var(--border))" 
-                    opacity={0.5} 
-                  />
-                  <XAxis 
-                    dataKey="time" 
-                    tickFormatter={(value) => `${Math.round(Number(value) || 0)}s`}
-                    stroke="hsl(var(--text-muted))"
-                    fontSize={12}
-                  />
-                  <YAxis 
-                    stroke="hsl(var(--text-muted))"
-                    fontSize={12}
-                  />
-                  <ChartTooltip 
-                    content={<ChartTooltipContent />}
-                    labelFormatter={formatTooltipLabel}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="rawWpm" 
-                    stroke="hsl(var(--text-muted))" 
-                    strokeWidth={1.5}
-                    strokeDasharray="4 4"
-                    dot={false}
-                    activeDot={false}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="wpm" 
-                    stroke="hsl(var(--text-primary))" 
-                    strokeWidth={2.5}
-                    dot={false}
-                    activeDot={{ r: 4, fill: 'hsl(var(--text-primary))' }}
-                  />
-                  <Scatter dataKey="hasError" fill="var(--color-hasError)" />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          ) : (
-            <div 
-              className="h-64 rounded-xl border border-dashed flex items-center justify-center w-full bg-secondary-bg border-border"
-            >
-              <div className="text-center text-text-muted">
-                <div className="text-lg font-medium mb-2">Performance Graph</div>
-                <div className="text-sm opacity-75">Insufficient data</div>
-              </div>
+        {/* Right Trajectory Chart */}
+        <div className="lg:col-span-9 p-4 sm:p-6 flex flex-col justify-between bg-bg/40">
+          <div className="flex items-center justify-between mb-3 text-xs font-mono text-muted">
+            <span>velocity profile</span>
+            <div className="flex items-center gap-4">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-[2px] bg-accent inline-block" /> net wpm
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-[2px] border-t border-dashed border-muted inline-block" /> raw
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-[1px] bg-fail inline-block" /> error
+              </span>
             </div>
-          )}
+          </div>
+
+          <div className="h-44 sm:h-48 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <CartesianGrid stroke="var(--line)" strokeDasharray="2 3" vertical={false} />
+                <XAxis
+                  dataKey="time"
+                  tickFormatter={(v) => `${Math.round(Number(v))}s`}
+                  stroke="var(--faint)"
+                  tick={{ fill: "var(--muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
+                  tickLine={false}
+                  axisLine={{ stroke: "var(--line)" }}
+                />
+                <YAxis
+                  stroke="var(--faint)"
+                  tick={{ fill: "var(--muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
+                  tickLine={false}
+                  axisLine={false}
+                  domain={[0, "auto"]}
+                />
+                <RechartsTooltip
+                  cursor={{ stroke: "var(--line-strong)", strokeWidth: 1 }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload || payload.length === 0) return null;
+                    const pt = payload[0].payload;
+                    return (
+                      <div className="bg-surface border border-line-strong px-3 py-2 rounded-sm font-mono text-xs space-y-1">
+                        <div className="text-muted border-b border-line pb-1 mb-1">
+                          second {pt.time}s
+                        </div>
+                        <div className="flex justify-between gap-4">
+                          <span className="text-muted">net:</span>
+                          <span className="text-accent font-medium">{pt.wpm} wpm</span>
+                        </div>
+                        <div className="flex justify-between gap-4">
+                          <span className="text-muted">raw:</span>
+                          <span className="text-ink">{pt.rawWpm} wpm</span>
+                        </div>
+                        {typeof pt.burstWpm === "number" && (
+                          <div className="flex justify-between gap-4">
+                            <span className="text-muted">burst:</span>
+                            <span className="text-ink">{pt.burstWpm} wpm</span>
+                          </div>
+                        )}
+                        {pt.errors > 0 && (
+                          <div className="flex justify-between gap-4 text-fail">
+                            <span>errors:</span>
+                            <span>{pt.errors}</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="rawWpm"
+                  stroke="var(--muted)"
+                  strokeWidth={1.25}
+                  strokeDasharray="3 3"
+                  dot={false}
+                  activeDot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="wpm"
+                  stroke="var(--accent)"
+                  strokeWidth={2}
+                  dot={false}
+                  activeDot={{ r: 3, fill: "var(--accent)", strokeWidth: 0 }}
+                  isAnimationActive={false}
+                />
+                <Scatter dataKey="errorDot" fill="var(--fail)" isAnimationActive={false} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
-      {/* Bottom section - Test info and detailed stats */}
-      <div className="space-y-8">
-        <div className="animate-fade-in" style={{ animationDelay: '0.4s' }}>
-          <div className="flex flex-wrap justify-between items-end w-full pt-8 border-t border-border">
-            <div className="flex flex-col">
-              <div className="text-xs uppercase tracking-widest text-text-secondary mb-2">
-                test type
-              </div>
-              <div className="text-2xl font-semibold text-text-primary tracking-tight">
-                {result.settings.mode} {result.settings.duration}
-              </div>
-            </div>
-
-            <div className="flex flex-col">
-              <div className="text-xs uppercase tracking-widest text-text-secondary mb-2">
-                raw wpm
-              </div>
-              <div className="text-2xl font-bold text-text-primary tracking-tight">
-                {result.rawWpm || Math.round((result.charCount / 5) / (result.totalTime / 60)) || 0}
-              </div>
-            </div>
-
-            <div className="flex flex-col">
-              <div className="text-xs uppercase tracking-widest text-text-secondary mb-2">
-                characters
-              </div>
-              <div className="text-2xl font-bold text-text-primary tracking-tight">
-                {result.correct}/{result.incorrect}/{result.extra}/{result.charCount}
-              </div>
-            </div>
-
-            <div className="flex flex-col">
-              <div className="text-xs uppercase tracking-widest text-text-secondary mb-2">
-                consistency
-              </div>
-              <div className="text-2xl font-bold text-text-primary tracking-tight">
-                {Math.round(result.accuracy * 0.9)}%
-              </div>
-            </div>
-
-            <div className="flex flex-col">
-              <div className="text-xs uppercase tracking-widest text-text-secondary mb-2">
-                time
-              </div>
-              <div className="text-2xl font-bold text-text-primary tracking-tight">
-                {Math.round(result.totalTime)}s
-              </div>
-            </div>
+      {/* 6-Cell Architectural Hairline Stat Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-[1px] bg-line border border-line rounded-md overflow-hidden">
+        <div className="bg-surface p-4">
+          <div className="text-[11px] font-display uppercase tracking-[0.12em] text-muted mb-1">
+            configuration
+          </div>
+          <div className="font-mono text-sm text-ink truncate" title={modeSummary}>
+            {modeSummary}
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex justify-center gap-4 animate-fade-in pt-12 pb-4" style={{ animationDelay: '0.6s' }}>
-          <button 
-            onClick={onRestart} 
-            className="text-text-muted hover:text-text-primary transition-colors text-sm font-medium"
+        <div className="bg-surface p-4">
+          <div className="text-[11px] font-display uppercase tracking-[0.12em] text-muted mb-1">
+            raw speed
+          </div>
+          <div className="font-mono text-xl text-ink tabular-nums">{result.rawWpm}</div>
+        </div>
+
+        <div className="bg-surface p-4">
+          <div className="text-[11px] font-display uppercase tracking-[0.12em] text-muted mb-1">
+            characters
+          </div>
+          <div
+            className="font-mono text-sm text-ink tabular-nums"
+            title="correct / incorrect / extra / missed"
           >
-            Restart (Tab)
-          </button>
+            <span className="text-pass">{result.correct}</span>
+            <span className="text-faint">/</span>
+            <span className={result.incorrect > 0 ? "text-fail" : "text-muted"}>
+              {result.incorrect}
+            </span>
+            <span className="text-faint">/</span>
+            <span className={result.extra > 0 ? "text-fail" : "text-muted"}>{result.extra}</span>
+            <span className="text-faint">/</span>
+            <span className={result.missed > 0 ? "text-fail" : "text-muted"}>{result.missed}</span>
+          </div>
+        </div>
+
+        <div className="bg-surface p-4">
+          <div className="text-[11px] font-display uppercase tracking-[0.12em] text-muted mb-1">
+            consistency
+          </div>
+          <div className="font-mono text-xl text-ink tabular-nums">{result.consistency}%</div>
+        </div>
+
+        <div className="bg-surface p-4">
+          <div className="text-[11px] font-display uppercase tracking-[0.12em] text-muted mb-1">
+            peak speed
+          </div>
+          <div className="font-mono text-xl text-ink tabular-nums">
+            {result.peakWpm || result.wpm}
+          </div>
+        </div>
+
+        <div className="bg-surface p-4">
+          <div className="text-[11px] font-display uppercase tracking-[0.12em] text-muted mb-1">
+            duration
+          </div>
+          <div className="font-mono text-xl text-ink tabular-nums">
+            {Number(result.totalTime).toFixed(1)}s
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* Word-by-Word Interactive Breakdown */}
+      {result.wordBreakdown && result.wordBreakdown.length > 0 && (
+        <div className="border border-line bg-surface rounded-md p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+            <span className="text-[11px] font-display uppercase tracking-[0.12em] text-muted">
+              word history (hover word to inspect cadence)
+            </span>
+            <span className="font-mono text-xs text-muted min-h-[1rem]">
+              {hoveredWord ? (
+                <span>
+                  <span className="text-ink">"{hoveredWord.data.target}"</span>
+                  {hoveredWord.data.hasError && hoveredWord.data.typed !== hoveredWord.data.target && (
+                    <span className="text-fail ml-2">typed "{hoveredWord.data.typed}"</span>
+                  )}
+                  <span className="text-accent ml-3">{hoveredWord.data.wpm} wpm</span>
+                  <span className="text-faint ml-2">({hoveredWord.data.durationMs}ms)</span>
+                </span>
+              ) : (
+                <span>{result.wordBreakdown.length} words logged</span>
+              )}
+            </span>
+          </div>
+
+          <div
+            className="flex flex-wrap gap-x-2.5 gap-y-1.5 max-h-32 overflow-y-auto pr-1 font-mono text-sm"
+            onMouseLeave={() => setHoveredWord(null)}
+          >
+            {result.wordBreakdown.map((item, idx) => (
+              <span
+                key={idx}
+                onMouseEnter={() => setHoveredWord({ index: idx, data: item })}
+                className={`cursor-default px-1 py-0.5 rounded-sm transition-colors ${
+                  item.hasError
+                    ? "text-fail border-b border-fail/60 bg-bg/50"
+                    : "text-muted hover:text-ink hover:bg-surface-2"
+                }`}
+              >
+                {item.target}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Action Controls (Verb + Object per camelCase anti-slop rules) */}
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <button
+          ref={nextButtonRef}
+          type="button"
+          onClick={onNextTest}
+          className="btn-tactile btn-primary-editorial px-5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
+        >
+          <span>Start next test</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onRepeatTest}
+          className="btn-tactile btn-secondary-editorial px-5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Repeat words</span>
+        </button>
+      </div>
+    </section>
   );
 }

@@ -1,72 +1,32 @@
-# Type.TMTR
+# type.tmtr
 
-A modern, professional typing platform built with React and TypeScript. Engineered for performance and aesthetics, it provides comprehensive analytics, a distraction-free interface, and detailed historical tracking to help users improve their typing speed and accuracy.
+A minimalist, zero-latency typing instrument engineered with editorial typography and sub-millisecond input physics.
 
-## Tech Stack
+## Design & Engineering Architecture
 
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E)
-![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
+- **Zero-Lag Ref-Backed Engine (`useTypingTest.ts`)**: Keystroke mutations execute against a mutable engine reference using `performance.now()` high-resolution clocks. Word nodes are isolated via reference-equal `React.memo` boundaries so each keystroke reconciles at most the active word rather than the full lexicon buffer.
+- **GPU-Composited Caret & Row-Locked Stream (`TypingArea.tsx`)**: Caret geometry (`line`, `block`, `underline`) and 3-line tape scrolling operate inside a single GPU-composited coordinate layer (`translate3d`) measured via `useLayoutEffect` DOM offsets, eliminating viewport reflow and cumulative line-height drift.
+- **Authentic Monkeytype Mechanics & Telemetry**:
+  - Word-validated Net WPM, Raw WPM, and per-second burst tracking.
+  - Keystroke-level accuracy (backspaced errors remain accounted for in keystroke precision).
+  - True statistical consistency computed from the coefficient of variation (`1 - stdDev / mean`) of per-second velocity samples.
+  - Guarded empty-word spacebar behavior, error-gated previous-word backspacing, infinite Time-mode lexicon replenishment, and interactive per-word post-test cadence inspection.
+- **Zero-Asset WebAudio Synthesis (`sound.ts`)**: Optional tactile switch and mechanical typewriter acoustics synthesized in real time via Web Audio API bandpass noise impulses and triangle housing resonance (zero network audio decode latency).
+- **Local-First + Cloud Sync (`storage.ts` & `firestore.ts`)**: Every completed test persists immediately to `localStorage` so guest sessions, personal-best matrices (`15/30/60/120s` and `10/25/50/100w`), and JSON exports work offline without login walls, merging automatically with Firebase Auth and Firestore upon sign-in.
+- **camelCase Editorial Design System**:
+  - Surfaces separated strictly via `1px` hairlines (`--line`) and subtle luminance steps (`Matte Carbon` `#0b0c0e` and `Warm Editorial Paper` `#f6f5f1`, plus `Roasted Espresso`, `Forest Moss`, and `Archival Linen`).
+  - Typographic hierarchy pairing `Satoshi`, `Instrument Serif` Italic, `Inter`, and `JetBrains Mono`.
+  - Capture-phase `Ctrl + Alt + T` instant palette switching and `Ctrl + K` keyboard-first command bar.
 
-## Core Features
+## Development
 
-- **Minimalist Interface**: A distraction-free typing environment focused entirely on the content.
-- **Multiple Modes**: Support for both time-based (15s, 30s, 60s, 120s) and word-count-based (10, 25, 50, 100) tests.
-- **Real-time Engine**: Character-by-character tracking with immediate error validation and dynamic WPM calculation.
-- **Strict Mode**: Optional "Stop on Error" behavior to enforce absolute precision.
-- **Post-test Analytics**: Detailed breakdown of Net WPM, Raw WPM, Accuracy, Consistency, and keystroke distribution.
-- **Performance Visualization**: Interactive trend graphs utilizing Recharts to map typing velocity over the course of a test.
-- **Persistent Profiles**: Secure user authentication via Firebase to track lifetime statistics and history.
-- **Data Dashboard**: A professional data-table layout detailing historical performance, ultimate bests, and long-term WPM progression.
-- **Advanced Customization**: Support for a diverse range of professionally curated themes, including standard Light/Dark modes, Catppuccin (Latte, Mocha), Dracula, Nord, Gruvbox, and specialized light modes like Matcha and Peach.
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js (v18 or higher)
-- npm or bun
-- A Firebase project
-
-### Installation
-
-1. Clone the repository
-```bash
-git clone https://github.com/tamatar-23/type_tmtr.git
-cd type_tmtr
-```
-
-2. Install dependencies
 ```bash
 npm install
-```
-
-3. Configure Environment Variables
-Create a `.env` file in the root directory and populate it with your Firebase configuration credentials:
-```env
-VITE_FIREBASE_API_KEY=your_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_auth_domain
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
-```
-
-4. Start the development server
-```bash
 npm run dev
 ```
 
-The application will be accessible at `http://localhost:5173`.
+Build for production:
 
-## Architecture Details
-
-- **Typing Engine**: The core typing state machine is handled via custom React hooks, ensuring high-performance re-renders isolated entirely to the typing layer.
-- **Data Persistence**: Firestore is utilized for storing user test results. Queries are structured sequentially, allowing for client-side aggregation of lifetime statistics without heavy backend computational loads.
-- **Styling**: Component-based styling is enforced via Tailwind CSS with a central `index.css` defining dynamic CSS variables, enabling instant, seamless theme transitions.
-
-## Acknowledgments
-
-Built utilizing React, TypeScript, and Tailwind CSS. Hosted database and authentication services provided by Google Firebase.
+```bash
+npm run build
+```

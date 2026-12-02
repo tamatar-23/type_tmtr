@@ -1,6 +1,4 @@
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { TestSettings } from '@/types/typing';
+import { TestSettings, WordbankType } from "@/types/typing";
 
 interface ModeSelectorProps {
   settings: TestSettings;
@@ -8,67 +6,119 @@ interface ModeSelectorProps {
   disabled?: boolean;
 }
 
+const TIME_OPTIONS = [15, 30, 60, 120] as const;
+const WORD_OPTIONS = [10, 25, 50, 100] as const;
+
 export function ModeSelector({ settings, onSettingsChange, disabled }: ModeSelectorProps) {
-  const timeOptions = [15, 30, 60, 120];
-  const wordOptions = [10, 25, 50, 100];
+  const durations = settings.mode === "time" ? TIME_OPTIONS : WORD_OPTIONS;
+
+  const pillClass = (active: boolean) =>
+    `px-2.5 py-1 text-xs font-display font-medium rounded-sm transition-colors duration-100 ${
+      active
+        ? "bg-surface-2 text-accent border border-line-strong"
+        : "text-muted hover:text-ink border border-transparent"
+    }`;
+
+  const numClass = (active: boolean) =>
+    `px-2.5 py-1 text-xs font-mono rounded-sm transition-colors duration-100 ${
+      active
+        ? "bg-surface-2 text-accent border border-line-strong font-medium"
+        : "text-muted hover:text-ink border border-transparent"
+    }`;
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl p-1.5 bg-secondary-bg border border-border/50 shadow-sm backdrop-blur-sm transition-opacity">
-      {/* Mode Toggle */}
-      <div className="flex items-center bg-background rounded-xl p-1 shadow-inner border border-border/30">
-        <Button
-          variant={settings.mode === 'time' ? 'primary' : 'ghost'}
-          size="sm"
-          onClick={() => onSettingsChange({ ...settings, mode: 'time', duration: 30 })}
+    <nav
+      aria-label="Test configuration"
+      className="inline-flex flex-wrap items-center justify-center gap-1 px-2 py-1.5 bg-surface border border-line rounded-md"
+    >
+      {/* Modifiers: Punctuation & Numbers */}
+      <div className="flex items-center gap-0.5">
+        <button
+          type="button"
           disabled={disabled}
-          className="h-7 px-4 rounded-lg text-xs"
+          onClick={() =>
+            onSettingsChange({ ...settings, punctuation: !settings.punctuation })
+          }
+          className={pillClass(settings.punctuation)}
         >
-          Time
-        </Button>
-        <Button
-          variant={settings.mode === 'words' ? 'primary' : 'ghost'}
-          size="sm"
-          onClick={() => onSettingsChange({ ...settings, mode: 'words', duration: 50 })}
+          <span className="font-mono mr-1 opacity-75">@</span>punctuation
+        </button>
+        <button
+          type="button"
           disabled={disabled}
-          className="h-7 px-4 rounded-lg text-xs"
+          onClick={() => onSettingsChange({ ...settings, numbers: !settings.numbers })}
+          className={pillClass(settings.numbers)}
         >
-          Words
-        </Button>
+          <span className="font-mono mr-1 opacity-75">#</span>numbers
+        </button>
       </div>
 
-      {/* Separator */}
-      <Separator orientation="vertical" className="h-5 bg-border/50" />
+      <div className="w-[1px] h-4 bg-line-strong mx-1 hidden sm:block" />
 
-      {/* Duration Options */}
-      <div className="flex items-center bg-background rounded-xl p-1 shadow-inner border border-border/30 gap-0.5">
-        {settings.mode === 'time' ? (
-          timeOptions.map((time) => (
-            <Button
-              key={time}
-              variant={settings.duration === time ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={() => onSettingsChange({ ...settings, duration: time })}
-              disabled={disabled}
-              className="h-7 w-10 p-0 rounded-lg text-xs"
-            >
-              {time}
-            </Button>
-          ))
-        ) : (
-          wordOptions.map((words) => (
-            <Button
-              key={words}
-              variant={settings.duration === words ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={() => onSettingsChange({ ...settings, duration: words })}
-              disabled={disabled}
-              className="h-7 w-10 p-0 rounded-lg text-xs"
-            >
-              {words}
-            </Button>
-          ))
-        )}
+      {/* Mode: Time vs Words */}
+      <div className="flex items-center gap-0.5">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() =>
+            settings.mode !== "time" &&
+            onSettingsChange({ ...settings, mode: "time", duration: 30 })
+          }
+          className={pillClass(settings.mode === "time")}
+        >
+          time
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() =>
+            settings.mode !== "words" &&
+            onSettingsChange({ ...settings, mode: "words", duration: 25 })
+          }
+          className={pillClass(settings.mode === "words")}
+        >
+          words
+        </button>
       </div>
-    </div>
+
+      <div className="w-[1px] h-4 bg-line-strong mx-1" />
+
+      {/* Duration / Count */}
+      <div className="flex items-center gap-0.5">
+        {durations.map((val) => (
+          <button
+            key={val}
+            type="button"
+            disabled={disabled}
+            onClick={() => onSettingsChange({ ...settings, duration: val })}
+            className={numClass(settings.duration === val)}
+          >
+            {val}
+          </button>
+        ))}
+      </div>
+
+      <div className="w-[1px] h-4 bg-line-strong mx-1 hidden md:block" />
+
+      {/* Wordbank: English 200 vs English 1k */}
+      <div className="flex items-center gap-0.5">
+        {(
+          [
+            { id: "english-200", label: "en 200" },
+            { id: "english-1k", label: "en 1k" },
+          ] as { id: WordbankType; label: string }[]
+        ).map((wb) => (
+          <button
+            key={wb.id}
+            type="button"
+            disabled={disabled}
+            onClick={() => onSettingsChange({ ...settings, wordbank: wb.id })}
+            className={numClass(settings.wordbank === wb.id)}
+          >
+            {wb.label}
+          </button>
+        ))}
+      </div>
+    </nav>
   );
 }

@@ -1,39 +1,44 @@
-import { TypingStats } from '@/types/typing';
+import { TypingStats } from "@/types/typing";
 
 interface StatsDisplayProps {
   stats: TypingStats;
-  timeLeft?: number;
-  mode: 'time' | 'words';
+  timeLeft: number;
+  mode: "time" | "words";
+  wordsCompleted: number;
+  totalWordsTarget: number;
+  isActive: boolean;
 }
 
-export function StatsDisplay({ stats, timeLeft, mode }: StatsDisplayProps) {
+export function StatsDisplay({
+  stats,
+  timeLeft,
+  mode,
+  wordsCompleted,
+  totalWordsTarget,
+  isActive,
+}: StatsDisplayProps) {
   return (
-    <div className="w-full max-w-xl mx-auto grid grid-cols-3 gap-8 text-sm text-text-secondary font-medium tracking-wide">
-      <div className="flex flex-col items-center justify-center">
-        <div className="text-4xl font-extrabold text-text-primary tracking-tighter mb-1">{stats.wpm}</div>
-        <div className="uppercase text-[10px] font-bold tracking-[0.2em] text-text-muted">WPM</div>
+    <div
+      className={`w-full flex items-baseline justify-between transition-opacity duration-150 ${
+        isActive ? "opacity-100" : "opacity-0 pointer-events-none"
+      }`}
+    >
+      {/* Left primary progress anchor aligned with word stream */}
+      <div className="font-mono text-2xl font-medium tracking-tight text-accent tabular-nums">
+        {mode === "time" ? `${timeLeft}s` : `${wordsCompleted}/${totalWordsTarget}`}
       </div>
-      
-      <div className="flex flex-col items-center justify-center">
-        <div className="text-4xl font-extrabold text-text-primary tracking-tighter mb-1">{stats.accuracy}%</div>
-        <div className="uppercase text-[10px] font-bold tracking-[0.2em] text-text-muted">Accuracy</div>
+
+      {/* Right subtle live telemetry */}
+      <div className="flex items-baseline gap-6 font-mono text-xs text-muted tabular-nums">
+        <div>
+          <span className="text-ink font-medium text-sm mr-1">{stats.wpm}</span>
+          <span>wpm</span>
+        </div>
+        <div>
+          <span className="text-ink font-medium text-sm mr-1">{stats.accuracy}%</span>
+          <span>acc</span>
+        </div>
       </div>
-      
-      {mode === 'time' && timeLeft !== undefined && (
-        <div className="flex flex-col items-center justify-center">
-          <div className="text-4xl font-extrabold text-text-primary tracking-tighter mb-1">{timeLeft}</div>
-          <div className="uppercase text-[10px] font-bold tracking-[0.2em] text-text-muted">Time</div>
-        </div>
-      )}
-      
-      {mode === 'words' && (
-        <div className="flex flex-col items-center justify-center">
-          <div className="text-4xl font-extrabold text-text-primary tracking-tighter mb-1">
-            {Math.round(stats.totalTime)}s
-          </div>
-          <div className="uppercase text-[10px] font-bold tracking-[0.2em] text-text-muted">Time</div>
-        </div>
-      )}
     </div>
   );
 }

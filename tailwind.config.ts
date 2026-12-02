@@ -1,85 +1,79 @@
 import type { Config } from "tailwindcss";
 
 export default {
-	darkMode: ["class", '[data-theme="dark"]'],
-	content: [
-		"./pages/**/*.{ts,tsx}",
-		"./components/**/*.{ts,tsx}",
-		"./app/**/*.{ts,tsx}",
-		"./src/**/*.{ts,tsx}",
-	],
-	prefix: "",
-	theme: {
-		container: {
-			center: true,
-			padding: '24px',
-			screens: {
-				'2xl': '1100px'
-			}
-		},
-		extend: {
-			fontFamily: {
-				sans: ['Plus Jakarta Sans', 'sans-serif'],
-			},
-			colors: {
-				border: 'hsl(var(--border))',
-				input: 'hsl(var(--border))',
-				ring: 'hsl(var(--ring))',
-				background: 'hsl(var(--background))',
-				foreground: 'hsl(var(--foreground))',
-				"secondary-bg": 'hsl(var(--secondary-bg))',
-				"text-primary": 'hsl(var(--text-primary))',
-				"text-secondary": 'hsl(var(--text-secondary))',
-				"text-muted": 'hsl(var(--text-muted))',
-				primary: {
-					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))'
-				},
-				secondary: {
-					DEFAULT: 'hsl(var(--secondary))',
-					foreground: 'hsl(var(--secondary-foreground))'
-				},
-				destructive: {
-					DEFAULT: 'hsl(var(--destructive))',
-					foreground: 'hsl(var(--destructive-foreground))'
-				},
-				muted: {
-					DEFAULT: 'hsl(var(--muted))',
-					foreground: 'hsl(var(--muted-foreground))'
-				},
-				accent: {
-					DEFAULT: 'hsl(var(--accent))',
-					foreground: 'hsl(var(--accent-foreground))'
-				},
-				popover: {
-					DEFAULT: 'hsl(var(--popover))',
-					foreground: 'hsl(var(--popover-foreground))'
-				},
-				card: {
-					DEFAULT: 'hsl(var(--card))',
-					foreground: 'hsl(var(--card-foreground))'
-				}
-			},
-			borderRadius: {
-				lg: 'var(--radius)',
-				md: 'calc(var(--radius) - 2px)',
-				sm: 'calc(var(--radius) - 4px)'
-			},
-			spacing: {
-				'8': '8px',
-				'16': '16px',
-				'24': '24px',
-			},
-			keyframes: {
-				'caret-blink': {
-					'0%, 50%': { opacity: '1' },
-					'51%, 100%': { opacity: '0' }
-				}
-			},
-			animation: {
-				'caret-blink': 'caret-blink 1s ease-in-out infinite'
-			}
-		}
-	},
-	plugins: [require("tailwindcss-animate")],
+  darkMode: ["class", '[data-theme="carbon"]'],
+  content: [
+    "./pages/**/*.{ts,tsx}",
+    "./components/**/*.{ts,tsx}",
+    "./app/**/*.{ts,tsx}",
+    "./src/**/*.{ts,tsx}",
+  ],
+  prefix: "",
+  theme: {
+    container: {
+      center: true,
+      padding: "24px",
+      screens: {
+        "2xl": "1120px",
+      },
+    },
+    extend: {
+      fontFamily: {
+        display: ["var(--font-display)"],
+        editorial: ["var(--font-editorial)"],
+        sans: ["var(--font-sans)"],
+        mono: ["var(--font-mono)"],
+        typing: ["var(--typing-font)"],
+      },
+      colors: {
+        bg: "var(--bg)",
+        surface: "var(--surface)",
+        "surface-2": "var(--surface-2)",
+        ink: "var(--ink)",
+        muted: "var(--muted)",
+        faint: "var(--faint)",
+        line: "var(--line)",
+        "line-strong": "var(--line-strong)",
+        accent: "var(--accent)",
+        pass: "var(--pass)",
+        fail: "var(--fail)",
+        "btn-bg": "var(--btn-bg)",
+        "btn-ink": "var(--btn-ink)",
+        overlay: "var(--overlay)",
+        /* Legacy shadcn compatibility mapped strictly to camelCase tokens */
+        border: "var(--line)",
+        input: "var(--line-strong)",
+        ring: "var(--accent)",
+        background: "var(--bg)",
+        foreground: "var(--ink)",
+        primary: {
+          DEFAULT: "var(--btn-bg)",
+          foreground: "var(--btn-ink)",
+        },
+        secondary: {
+          DEFAULT: "var(--surface)",
+          foreground: "var(--ink)",
+        },
+        destructive: {
+          DEFAULT: "var(--fail)",
+          foreground: "var(--bg)",
+        },
+        popover: {
+          DEFAULT: "var(--surface)",
+          foreground: "var(--ink)",
+        },
+        card: {
+          DEFAULT: "var(--surface)",
+          foreground: "var(--ink)",
+        },
+      },
+      borderRadius: {
+        lg: "var(--radius-md)",
+        md: "var(--radius-md)",
+        sm: "var(--radius-sm)",
+        DEFAULT: "var(--radius-sm)",
+      },
+    },
+  },
+  plugins: [require("tailwindcss-animate")],
 } satisfies Config;

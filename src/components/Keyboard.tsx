@@ -1,88 +1,78 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from "react";
 
+const KEY_ROWS = [
+  ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+  ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+  ["z", "x", "c", "v", "b", "n", "m"],
+] as const;
+
+/**
+ * Zero-rerender tactile keymap: manipulates data-active directly on DOM nodes
+ * so active typing causes 0 React reconciliations.
+ */
 export function Keyboard() {
-  const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set());
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      setPressedKeys(prev => new Set(prev).add(e.key.toLowerCase()));
+    const setKeyActive = (rawKey: string, active: boolean) => {
+      const container = containerRef.current;
+      if (!container) return;
+      const normalized = rawKey === " " ? "space" : rawKey.toLowerCase();
+      const el = container.querySelector<HTMLElement>(`[data-key="${CSS.escape(normalized)}"]`);
+      if (el) {
+        if (active) {
+          el.setAttribute("data-pressed", "true");
+        } else {
+          el.removeAttribute("data-pressed");
+        }
+      }
     };
 
-    const handleKeyUp = (e: KeyboardEvent) => {
-      setPressedKeys(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(e.key.toLowerCase());
-        return newSet;
-      });
+    const onDown = (e: KeyboardEvent) => setKeyActive(e.key, true);
+    const onUp = (e: KeyboardEvent) => setKeyActive(e.key, false);
+    const onBlur = () => {
+      const container = containerRef.current;
+      if (!container) return;
+      container
+        .querySelectorAll<HTMLElement>("[data-pressed]")
+        .forEach((el) => el.removeAttribute("data-pressed"));
     };
 
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('keyup', handleKeyUp);
-
+    window.addEventListener("keydown", onDown);
+    window.addEventListener("keyup", onUp);
+    window.addEventListener("blur", onBlur);
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener("keydown", onDown);
+      window.removeEventListener("keyup", onUp);
+      window.removeEventListener("blur", onBlur);
     };
   }, []);
 
-  const keyRows = [
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '⌫'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-    ['z', 'x', 'c', 'v', 'b', 'n', 'm']
-  ];
-
-  const getKeyClass = (key: string) => {
-    const isPressed = pressedKeys.has(key) || pressedKeys.has(key.toLowerCase()) || (key === '⌫' && pressedKeys.has('backspace'));
-
-    return `flex items-center justify-center rounded text-sm font-medium transition-all duration-100 ${isPressed
-      ? 'bg-text-secondary text-background scale-95'
-      : 'bg-secondary-bg text-text-secondary border border-border scale-100'
-      }`;
-  };
+  const keyClass =
+    "h-8 flex items-center justify-center rounded-sm border border-line bg-surface font-mono text-xs text-muted transition-colors duration-75 data-[pressed=true]:bg-ink data-[pressed=true]:text-bg data-[pressed=true]:border-ink";
 
   return (
-    <div className="w-full max-w-2xl mx-auto mt-8 opacity-30 select-none pointer-events-none transition-opacity hover:opacity-50">
-      {/* First row with backspace after p */}
-      <div className="flex gap-2 mb-2 justify-center">
-        {keyRows[0].map((key) => (
+    <div
+      ref={containerRef}
+      aria-hidden="true"
+      className="w-full max-w-lg mx-auto pt-4 select-none pointer-events-none opacity-65"
+    >
+      <div className="flex flex-col gap-1.5 items-center">
+        {KEY_ROWS.map((row, idx) => (
           <div
-            key={key}
-            className={`${key === '⌫' ? 'w-20' : 'w-10'} h-10 ${getKeyClass(key)}`}
+            key={idx}
+            className="flex gap-1.5 justify-center"
+            style={{ paddingLeft: idx === 1 ? "12px" : idx === 2 ? "28px" : "0px" }}
           >
-            {key}
+            {row.map((key) => (
+              <div key={key} data-key={key} className={`w-8 ${keyClass}`}>
+                {key}
+              </div>
+            ))}
           </div>
         ))}
-      </div>
-
-      {/* Second row */}
-      <div className="flex gap-2 mb-2 justify-center">
-        {keyRows[1].map((key) => (
-          <div
-            key={key}
-            className={`w-10 h-10 ${getKeyClass(key)}`}
-          >
-            {key}
-          </div>
-        ))}
-      </div>
-
-      {/* Third row */}
-      <div className="flex gap-2 mb-2 justify-center">
-        {keyRows[2].map((key) => (
-          <div
-            key={key}
-            className={`w-10 h-10 ${getKeyClass(key)}`}
-          >
-            {key}
-          </div>
-        ))}
-      </div>
-
-      {/* Space bar */}
-      <div className="flex gap-2 justify-center items-center">
-        <div
-          className={`w-64 h-10 ${getKeyClass(' ')}`}
-        >
+        <div className="flex justify-center pt-0.5">
+          <div data-key="space" className={`w-48 ${keyClass}`} />
         </div>
       </div>
     </div>
